@@ -22,69 +22,74 @@ def veritabani_hazirla():
     db.close()
 
 
-def kontrol_et(key):
-    db = sqlite3.connect(DB)
-    cursor = db.cursor()
-
-    cursor.execute(
-        "SELECT used FROM keys WHERE key = ?",
-        (key,)
-    )
-
-    sonuc = cursor.fetchone()
-
-    if sonuc is None:
-        db.close()
-        return False, "Gecersiz key"
-
-    if sonuc[0] == 1:
-        db.close()
-        return False, "Bu key daha once kullanilmis"
-
-    cursor.execute(
-        "UPDATE keys SET used = 1 WHERE key = ?",
-        (key,)
-    )
-
-    db.commit()
-    db.close()
-
-    return True, "Key basariyla aktiflestirildi"
+@app.route("/", methods=["GET"])
+def ana_sayfa():
+    return jsonify({
+        "success": True,
+        "message": "Lisans API çalışıyor"
+    })
 
 
 @app.route("/verify", methods=["POST"])
 def verify():
+    try:
+        data = request.get_json(silent=True)
 
-    data = request.get_json(silent=True)
+        if not data or "key" not in data:
+            return jsonify({
+                "success": False,
+                "message": "Key gönderilmedi"
+            }), 400
 
-    if not data or "key" not in data:
+        key = data["key"].strip().upper()
+
+        db = sqlite3.connect(DB)
+        cursor = db.cursor()
+
+        cursor.execute(
+            "SELECT used FROM keys WHERE key = ?",
+            (key,)
+        )
+
+        sonuc = cursor.fetchone()
+
+        if sonuc is None:
+            db.close()
+            return jsonify({
+                "success": False,
+                "message": "Gecersiz key"
+            })
+
+        if sonuc[0] == 1:
+            db.close()
+            return jsonify({
+                "success": False,
+                "message": "Bu key daha once kullanilmis"
+            })
+
+        cursor.execute(
+            "UPDATE keys SET used = 1 WHERE key = ?",
+            (key,)
+        )
+
+        db.commit()
+        db.close()
+
+        return jsonify({
+            "success": True,
+            "message": "Key gecerli"
+        })
+
+    except Exception as e:
         return jsonify({
             "success": False,
-            "message": "Key gonderilmedi"
-        }), 400
-
-    key = str(data["key"]).strip().upper()
-
-    success, message = kontrol_et(key)
-
-    return jsonify({
-        "success": success,
-        "message": message
-    })
+            "message": str(e)
+        }), 500
 
 
-@app.route("/")
-def home():
-    return "Lisans API aktif."
-
-
-# Sunucu baslarken veritabanini ve tabloyu otomatik olustur
 veritabani_hazirla()
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(
-        host="0.0.0.0",
-        port=port
-    )
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
