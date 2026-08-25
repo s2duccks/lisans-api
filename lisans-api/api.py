@@ -5,6 +5,7 @@ import os
 app = Flask(__name__)
 
 DB = "keys.db"
+ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "BENIM_GIZLI_SIFREM_123")
 
 
 def veritabani_hazirla():
@@ -27,6 +28,50 @@ def ana_sayfa():
     return jsonify({
         "success": True,
         "message": "Lisans API çalışıyor"
+    })
+
+
+@app.route("/add-key", methods=["POST"])
+def add_key():
+    data = request.get_json(silent=True)
+
+    if not data:
+        return jsonify({
+            "success": False,
+            "message": "Veri gönderilmedi"
+        }), 400
+
+    if data.get("secret") != ADMIN_SECRET:
+        return jsonify({
+            "success": False,
+            "message": "Yetkisiz"
+        }), 403
+
+    key = data.get("key")
+
+    if not key:
+        return jsonify({
+            "success": False,
+            "message": "Key gönderilmedi"
+        }), 400
+
+    key = key.strip().upper()
+
+    db = sqlite3.connect(DB)
+    cursor = db.cursor()
+
+    cursor.execute(
+        "INSERT OR IGNORE INTO keys (key, used) VALUES (?, 0)",
+        (key,)
+    )
+
+    db.commit()
+    db.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Key kaydedildi",
+        "key": key
     })
 
 
