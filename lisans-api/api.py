@@ -35,11 +35,11 @@ def kontrol_et(key):
 
     if sonuc is None:
         db.close()
-        return False, "Geçersiz key"
+        return False, "Gecersiz key"
 
     if sonuc[0] == 1:
         db.close()
-        return False, "Bu key daha önce kullanılmış"
+        return False, "Bu key daha once kullanilmis"
 
     cursor.execute(
         "UPDATE keys SET used = 1 WHERE key = ?",
@@ -49,22 +49,18 @@ def kontrol_et(key):
     db.commit()
     db.close()
 
-    return True, "Key başarıyla aktifleştirildi"
-
-
-@app.route("/")
-def home():
-    return "Lisans API aktif."
+    return True, "Key basariyla aktiflestirildi"
 
 
 @app.route("/verify", methods=["POST"])
 def verify():
+
     data = request.get_json(silent=True)
 
     if not data or "key" not in data:
         return jsonify({
             "success": False,
-            "message": "Key gönderilmedi"
+            "message": "Key gonderilmedi"
         }), 400
 
     key = str(data["key"]).strip().upper()
@@ -77,11 +73,17 @@ def verify():
     })
 
 
+@app.route("/")
+def home():
+    return "Lisans API aktif."
+
+
+# Sunucu baslarken veritabanini ve tabloyu otomatik olustur
+veritabani_hazirla()
+
+
 if __name__ == "__main__":
-    veritabani_hazirla()
-
     port = int(os.environ.get("PORT", 5000))
-
     app.run(
         host="0.0.0.0",
         port=port
